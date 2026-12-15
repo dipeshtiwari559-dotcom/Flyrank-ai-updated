@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An evaluation of CTR-gap rules and logistic regression for prioritizing SEO pages for human review.">
+  <title>Can a CTR-gap rule help SEO analysts prioritize pages?</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172126;
+      --muted: #52636b;
+      --paper: #fff;
+      --wash: #f3f7f5;
+      --line: #dce6e1;
+      --green: #176b52;
+      --blue: #4361a8;
+      --caution: #fff4d6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--wash);
+      color: var(--ink);
+      font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main {
+      width: min(900px, calc(100% - 32px));
+      margin: 32px auto;
+      padding: clamp(22px, 5vw, 58px);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    header { margin-bottom: 42px; }
+    h1 { max-width: 760px; font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.08; }
+    h2 { margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--line); }
+    h3 { margin-bottom: 8px; }
+    .dek, .meta, .caption { color: var(--muted); }
+    .meta { font-size: .92rem; }
+    .callout {
+      padding: 16px 20px;
+      border-left: 5px solid #c88b16;
+      background: var(--caution);
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: .94rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    th { background: #f5f8f6; }
+    .metric { margin: 22px 0; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.6fr) minmax(100px, 3fr) 54px;
+      gap: 10px;
+      align-items: center;
+      margin: 9px 0;
+      font-size: .9rem;
+    }
+    .track { height: 15px; background: #edf1ef; border-radius: 99px; overflow: hidden; }
+    .bar { height: 100%; background: var(--green); border-radius: 99px; }
+    .bar.model { background: var(--blue); }
+    a { color: #175e91; }
+    footer { margin-top: 42px; padding-top: 18px; border-top: 1px solid var(--line); }
+    @media (max-width: 560px) {
+      body { font-size: 16px; }
+      main { width: 100%; margin: 0; border: 0; border-radius: 0; }
+      .bar-row { grid-template-columns: 1.3fr 2fr 45px; font-size: .8rem; }
+      table { font-size: .82rem; }
+      th, td { padding: 8px 6px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="meta">FlyRank ML Internship · SEO ranking and scoring · Author: dipeshtiwari</p>
+    <h1>Can a CTR-gap rule help SEO analysts prioritize pages for review?</h1>
+    <p class="dek">A comparison of a transparent rule and logistic regression for ranking pages with below-benchmark future CTR.</p>
+  </header>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <p>Can an interpretable model rank pages with below-benchmark future CTR better than a transparent CTR-gap rule? This analysis uses anonymized FlyRank daily GSC data, with 90-day features from December 2025–February 2026 and a 30-day outcome window in March 2026. Logistic regression was compared with the ML-07 rule using NDCG@10 and Precision@10 under random-row and client-grouped splits. On the random-row split, logistic regression’s NDCG@10 was 0.887 versus 0.891 for the rule; on the grouped split, the scores were 1.000 versus 0.935, but only two client groups contributed to those grouped ranking metrics. These preliminary results support a transparent, human-reviewed queue; they do not establish that page edits cause CTR improvement.</p>
+  </section>
+
+  <section id="problem">
+    <h2>1. Introduction: the decision</h2>
+    <p>The practical question is which eligible pages an SEO analyst should review first. The output is a ranked queue with a reason code; an analyst checks the page and its search context before deciding whether to act. A wrong ranking can waste analyst time or leave a useful opportunity undiscovered. The queue supports review and does not make page changes automatically.</p>
+  </section>
+
+  <section id="data">
+    <h2>2. Data</h2>
+    <p>The analysis uses the FlyRank internship warehouse, build v20260703, from <code>fact_content_daily_performance</code>, whose raw grain is report date × client × content. The selected date window contained 32,508,797 daily rows, from December 1, 2025 through March 30, 2026.</p>
+    <p>Features use the preceding 90 days; the observed CTR outcome uses the following 30 days. After requiring a known client history start by the feature window, complete observed days in both windows, and at least 1,000 impressions in each window, the modeling population contained 20,434 page windows across 16 clients. Client and content IDs were used for grouping and joins, never as model features. GA4 fields and the fixed 90-day query table were excluded. No client names, URLs, titles, or raw queries appear here.</p>
+  </section>
+
+  <section id="method">
+    <h2>3. Methodology</h2>
+    <p>Logistic regression ranked pages by the probability that future CTR would fall below the training-set median for the page’s feature-window position band. Its features were past CTR, log-transformed past impressions, past average position, and position band.</p>
+    <p>The baseline was the ML-07 rule: within each position band, rank positive gaps between a page’s past CTR and the training-set median. The client-grouped split used seed 42, with 12 training clients and 4 held-out test clients. A random-row split was included for comparison. Client and content IDs were not model inputs, and future-window fields were excluded from the features.</p>
+  </section>
+
+  <section id="results">
+    <h2>4. Results</h2>
+    <p>Both approaches were evaluated on the same test rows within each split. The base rate is shown beside the ranking metrics.</p>
+    <table>
+      <thead>
+        <tr><th>Split</th><th>Ranking</th><th>NDCG@10</th><th>Precision@10</th><th>Base rate</th><th>Clients contributing to metrics</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Random rows</td><td>ML-07 baseline</td><td>0.891</td><td>0.822</td><td>0.503</td><td>12 NDCG / 9 P@10</td></tr>
+        <tr><td>Random rows</td><td>Logistic regression</td><td>0.887</td><td>0.822</td><td>0.503</td><td>12 NDCG / 9 P@10</td></tr>
+        <tr><td>Client grouped</td><td>ML-07 baseline</td><td>0.935</td><td>0.900</td><td>0.288</td><td>2 NDCG / 2 P@10</td></tr>
+        <tr><td>Client grouped</td><td>Logistic regression</td><td>1.000</td><td>1.000</td><td>0.288</td><td>2 NDCG / 2 P@10</td></tr>
+      </tbody>
+    </table>
+
+    <figure>
+      <h3>Ranking metrics by split</h3>
+      <p class="caption">The grouped metrics are based on two contributing client groups; interpret them cautiously.</p>
+      <div class="metric" role="img" aria-label="NDCG at 10: random-row baseline 0.891, logistic regression 0.887; client-grouped baseline 0.935, logistic regression 1.000.">
+        <strong>NDCG@10</strong>
+        <div class="bar-row"><span>Random · baseline</span><div class="track"><div class="bar" style="width:89.1%"></div></div><span>0.891</span></div>
+        <div class="bar-row"><span>Random · logistic</span><div class="track"><div class="bar model" style="width:88.7%"></div></div><span>0.887</span></div>
+        <div class="bar-row"><span>Grouped · baseline</span><div class="track"><div class="bar" style="width:93.5%"></div></div><span>0.935</span></div>
+        <div class="bar-row"><span>Grouped · logistic</span><div class="track"><div class="bar model" style="width:100%"></div></div><span>1.000</span></div>
+      </div>
+      <div class="metric" role="img" aria-label="Precision at 10: random-row baseline and logistic regression both 0.822; client-grouped baseline 0.900 and logistic regression 1.000.">
+        <strong>Precision@10</strong>
+        <div class="bar-row"><span>Random · baseline</span><div class="track"><div class="bar" style="width:82.2%"></div></div><span>0.822</span></div>
+        <div class="bar-row"><span>Random · logistic</span><div class="track"><div class="bar model" style="width:82.2%"></div></div><span>0.822</span></div>
+        <div class="bar-row"><span>Grouped · baseline</span><div class="track"><div class="bar" style="width:90%"></div></div><span>0.900</span></div>
+        <div class="bar-row"><span>Grouped · logistic</span><div class="track"><div class="bar model" style="width:100%"></div></div><span>1.000</span></div>
+      </div>
+      <figcaption class="caption">The random-row split did not show a model improvement. The grouped score was higher for logistic regression, but only two clients contributed to those grouped metrics.</figcaption>
+    </figure>
+  </section>
+
+  <section id="limitations">
+    <h2>5. Limitations</h2>
+    <p>This is an observational comparison for one March 2026 outcome window, not evidence that editing a page causes CTR to improve. Eligibility depends on future observations and impression volume, so the findings apply only to the selected population. Broad position bands do not control for query mix, brand demand, device, or exact position. Only two client groups contributed to the grouped ranking metrics, and later-month generalization was not tested.</p>
+  </section>
+
+  <section id="recommendations">
+    <h2>6. Ranked recommendations</h2>
+    <ol>
+      <li>Use the ML-07 positive CTR-gap queue to select pages for manual review.</li>
+      <li>For each selected page, verify query mix, intent, exact position, current title or snippet, and technical status before deciding whether to edit.</li>
+      <li>Keep logistic regression experimental until more client groups and later held-out time windows support its performance.</li>
+    </ol>
+    <p>Do not automatically edit, delete, redirect, or canonicalize pages from these scores.</p>
+  </section>
+
+  <section id="reproducibility">
+    <h2>7. Reproducibility</h2>
+    <p>The notebooks and aggregate outputs are in the <a href="https://github.com/dipeshtiwari559-dotcom/Flyrank-ai-updated">project repository</a>. Start with the <a href="https://github.com/dipeshtiwari559-dotcom/Flyrank-ai-updated/blob/main/work/notebooks/w05_model.ipynb">model notebook</a> and <a href="https://github.com/dipeshtiwari559-dotcom/Flyrank-ai-updated/blob/main/work/notebooks/w06_validation_audit.ipynb">validation notebook</a>. The model split uses seed 42. In Colab, put the Hugging Face read token in Secrets as <code>HF_TOKEN</code>; never add it to a notebook or commit it.</p>
+    <p>Aggregate metrics are available as <a href="https://github.com/dipeshtiwari559-dotcom/Flyrank-ai-updated/blob/main/work/outputs/capstone_validation_metrics.json">JSON</a>; the <a href="https://github.com/dipeshtiwari559-dotcom/Flyrank-ai-updated/blob/main/work/outputs/capstone_validation_metrics.png">saved chart</a> is also in the repository. The exact package versions were not recorded. The page-level queue is regenerated by the ML-10 notebook and is not committed.</p>
+  </section>
+
+  <section id="credit">
+    <h2>8. Acknowledgments &amp; data credit</h2>
+    <p>Built on the <a href="https://flyrank.ai">FlyRank ML Internship dataset</a>.</p>
+  </section>
+
+  <footer class="meta">
+    <p>Author: dipeshtiwari · <a href="https://github.com/dipeshtiwari559-dotcom/Flyrank-ai-updated">Source repository</a></p>
+  </footer>
+</main>
+</body>
+</html>
