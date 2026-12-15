@@ -1,6 +1,6 @@
 # Capstone Report — SEO Page CTR Opportunity Ranking
 
-- **Author:** dipeshtiwari559-dotcom
+- **Author:** dipeshtiwari
 - **Lane:** SEO page ranking and scoring
 - **Repo:** https://github.com/dipeshtiwari559-dotcom/Flyrank-ai-updated
 - **Date:** 2026-12-15
