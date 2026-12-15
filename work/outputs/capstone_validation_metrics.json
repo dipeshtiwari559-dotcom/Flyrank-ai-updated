@@ -1,0 +1,38 @@
+[
+  {
+    "split":"Random rows",
+    "ranking":"ML-07 baseline",
+    "base_rate":0.502814,
+    "NDCG@10":0.89068,
+    "Precision@10":0.822222,
+    "clients_in_NDCG":12,
+    "clients_in_P@10":9
+  },
+  {
+    "split":"Random rows",
+    "ranking":"Logistic regression",
+    "base_rate":0.502814,
+    "NDCG@10":0.886964,
+    "Precision@10":0.822222,
+    "clients_in_NDCG":12,
+    "clients_in_P@10":9
+  },
+  {
+    "split":"Client grouped",
+    "ranking":"ML-07 baseline",
+    "base_rate":0.288119,
+    "NDCG@10":0.935062,
+    "Precision@10":0.9,
+    "clients_in_NDCG":2,
+    "clients_in_P@10":2
+  },
+  {
+    "split":"Client grouped",
+    "ranking":"Logistic regression",
+    "base_rate":0.288119,
+    "NDCG@10":1.0,
+    "Precision@10":1.0,
+    "clients_in_NDCG":2,
+    "clients_in_P@10":2
+  }
+]
